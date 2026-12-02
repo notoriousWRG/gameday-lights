@@ -3,9 +3,9 @@
 This takes about 5 minutes. You don't need to be an administrator, and nothing is installed
 system-wide.
 
-!!! warning "Pre-release"
-    Version 0.1.0 isn't out yet, so the normal line below won't work yet. If you're trying the
-    pre-release, use the line under *Pre-release install* instead.
+!!! note "Early version"
+    You're getting an early version (0.1.0 release candidate 2). It works the same as the
+    final one will; the line below just names the exact version.
 
 ## Before you start
 
@@ -24,7 +24,7 @@ system-wide.
 2. Paste this line and press `Return`:
 
     ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.sh | sh
+    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --version v0.1.0rc2
     ```
 
 3. Wait. It prints each step as it goes: it installs a small helper called uv, installs
@@ -32,16 +32,6 @@ system-wide.
 
 When it finishes, a browser window opens on your Gameday Lights page. That's the app.
 
-??? note "Pre-release install"
-    ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --version v0.1.0rc2
-    ```
-
-    To remove a pre-release:
-
-    ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --uninstall
-    ```
 
 !!! note "If macOS asks about the local network"
     macOS may ask whether Terminal (or Python) can find and connect to devices on your local
@@ -76,7 +66,7 @@ Next: **[set it up](first-setup.md)**.
 ## Removing it
 
 ```bash
-curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.sh | sh -s -- --uninstall
+curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --uninstall
 ```
 
 This stops the app and removes the program. Your settings and history are kept, and the

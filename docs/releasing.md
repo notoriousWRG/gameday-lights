@@ -36,9 +36,11 @@ For the person publishing Gameday Lights, not for the people running it. Five st
 
 ## Docs to update at the first real release
 
-When `v0.1.0` (not a pre-release) is published, remove the **Pre-release** warning and the
-collapsed *Pre-release install* block from `docs/install-mac.md` and `docs/install-windows.md`. Until then the normal
-`releases/latest/...` line has nothing to download.
+When `v0.1.0` (not a pre-release) is published, switch the install and update lines in
+`docs/install-windows.md`, `docs/install-mac.md` and `docs/updating.md` back from the pinned
+`download/v0.1.0rc2/bootstrap.* ... --version` form to the plain `releases/latest/download/bootstrap.*`
+lines, and remove the "Early version" notes. Until then `releases/latest` has nothing to download,
+so the docs pin the release candidate.
 
 ## What the workflow checks
 

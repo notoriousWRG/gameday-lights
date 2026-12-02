@@ -3,9 +3,9 @@
 This takes about 5 minutes. You don't need to be an administrator, and nothing is installed
 system-wide.
 
-!!! warning "Pre-release"
-    Version 0.1.0 isn't out yet, so the normal line below won't work yet. If you're trying the
-    pre-release, use the line under *Pre-release install* instead.
+!!! note "Early version"
+    You're getting an early version (0.1.0 release candidate 2). It works the same as the
+    final one will; the line below just names the exact version.
 
 !!! note "Not yet tested on a real PC"
     The Windows installer has been written but not yet run on a Windows computer. If something
@@ -32,7 +32,7 @@ system-wide.
 2. Paste this line and press `Enter`:
 
     ```powershell
-    irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1 | iex
+    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Version v0.1.0rc2
     ```
 
 3. Wait. It prints each step as it goes: it installs a small helper called uv, installs
@@ -40,16 +40,6 @@ system-wide.
 
 When it finishes, a browser window opens on your Gameday Lights page. That's the app.
 
-??? note "Pre-release install"
-    ```powershell
-    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Version v0.1.0rc2
-    ```
-
-    To remove a pre-release:
-
-    ```powershell
-    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Uninstall
-    ```
 
 ### If Windows asks about the network
 
@@ -88,7 +78,7 @@ Next: **[set it up](first-setup.md)**.
 ## Removing it
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1))) -Uninstall
+& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Uninstall
 ```
 
 This stops the app and removes the program and the task. Your settings and history are kept,
