@@ -1,15 +1,28 @@
 # Gameday Lights
 
-A small home server that watches your teams' games through ESPN's unofficial API and pulses a smart bulb in team colors when they score, delayed to land with a streamed TV picture.
+A small home server that watches your teams' games through ESPN's unofficial API and flashes a smart bulb (WiZ or Govee) in team colors when they score, delayed to land with a streamed TV picture. Everything is set up from a web page on your own network; there are no accounts and nothing about you is sent anywhere.
 
-Status: Phase 1 (headless server, WiZ bulbs, NFL first). See `intent.md` for the vision, `PLAN.md` for progress, `DECISIONS.md` for settled choices and `ARCHITECTURE.md` for the code map.
+## Install it (Windows, macOS)
 
-## Setup
+The setup guides are on the docs site: <https://notoriouswrg.github.io/gameday-lights/>. One line pastes into PowerShell (Windows) or Terminal (macOS) and installs the program, creates the settings and starts it at login:
+
+```powershell
+irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1 | iex
+```
+
+```bash
+curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.sh | sh
+```
+
+Until 0.1.0 is released, use the pre-release lines on the [Windows](docs/install-windows.md) or [Mac](docs/install-mac.md) install page. Rerun the same line to update. Linux is covered by the same `bootstrap.sh` but has no guide page yet.
+
+Project files for the curious: `intent.md` (vision), `PLAN.md` (progress), `DECISIONS.md` (settled choices), `ARCHITECTURE.md` (code map).
+
+## Run from a checkout (development)
 
 1. Install [uv](https://docs.astral.sh/uv/) and run `uv sync`.
-2. In the WiZ app, join the bulb to your 2.4 GHz Wi-Fi. Under Security, turn **off** "only allow verified controls" (otherwise the bulb rejects local commands with `Invalid params`).
-3. `cp config.example.toml config.toml` and edit it: bulb IP and MAC (`uv run gameday-lights discover` prints them), the teams you follow, colors, delay. `config.toml` is gitignored.
-4. Try the bulb: `uv run gameday-lights test-effect score --team GB`
+2. `cp config.example.toml config.toml` and edit it (`config.toml` is gitignored). Teams, bulbs, effects and timings are seeded from it on first start, then edited in the web page.
+3. `uv run gameday-lights discover` finds bulbs; `uv run gameday-lights test-effect score --team GB` tries one.
 
 Exactly one instance should drive a given bulb: set `dispatch_enabled = false` on any other machine (it then only logs what it would do).
 
@@ -18,26 +31,23 @@ Exactly one instance should drive a given bulb: set `dispatch_enabled = false` o
 ```bash
 uv run gameday-lights run                 # live; add --dry-run to log effects without touching the bulb
 uv run gameday-lights run --replay tests/fixtures/nfl/<event_id> --fresh   # replay a recorded game, dry-run, 60x speed
-uv run gameday-lights discover            # find WiZ bulbs on the LAN
+uv run gameday-lights init                # create the data folder and a starter config.toml
+uv run gameday-lights doctor              # check settings, ESPN, the port and the bulbs
 ```
 
 Replays keep their own database (`<db>.replay.db`), so they never mix with live state. Kill and rerun without `--fresh` to confirm nothing fires twice.
 
-### As a service (systemd --user)
+An installed copy keeps `config.toml` and its database in a per-user data folder (`%LOCALAPPDATA%\gameday-lights` on Windows, `~/Library/Application Support/gameday-lights` on macOS, `~/.local/share/gameday-lights` on Linux); `GAMEDAY_HOME` or `--data-dir` overrides it. Installs start at login through Task Scheduler (Windows), launchd (macOS) or `systemd --user` (Linux); `deploy/bootstrap.ps1` and `deploy/bootstrap.sh` are the installers, and `docs/releasing.md` explains how a release is cut.
 
-One script installs or updates it, and is safe to rerun:
+### From a checkout as a Linux service (developer path)
 
 ```bash
 deploy/install.sh              # first install, or after editing config.toml
 deploy/install.sh --pull       # update to the latest commit, then restart
-```
-
-It checks uv and systemd, syncs dependencies from the lockfile, creates `config.toml` from the example if missing (and stops so you can edit it), validates the config, runs the tests, installs the unit with this checkout's real path, then starts or restarts the service. Other options: `--skip-tests`, `--no-restart` (leave a running service alone; use this mid-game), `--dry-run` (print the steps, change nothing).
-
-```bash
 journalctl --user -u gameday-lights -f    # logs
-loginctl enable-linger $USER              # keep running when logged out (the script tells you if it's off)
 ```
+
+Other options: `--skip-tests`, `--no-restart` (leave a running service alone; use this mid-game), `--dry-run`.
 
 Each score is stored in the `events` table of the SQLite database with its detected, due and fired times and a status (`fired`, `dry_run`, `failed`, `skipped_restart`).
 
@@ -53,7 +63,7 @@ Two kinds of settings:
 - **Everything else is stored in the database**: followed teams, bulbs (including signing keys), effects, `delay_s`, and the timings (poll, sync, watch lead, pulse cooldown, final hold). The first start imports them from `config.toml`; after that the stored settings win, and a differing file is only reported in the log.
 
 Stored settings change while the server runs, with no restart. Edits go through `PUT /api/settings/{section}` (sections: `bulbs`, `teams`, `effects`, `household`, `advanced`; `GET /api/settings` lists them with revisions). A write needs an `X-Gameday: 1` header and `If-Match: <revision>`: a stale revision gets 409 (so two phones cannot overwrite each other) and an invalid value gets 422 with the field. The same rules apply as for `config.toml` (poll never below 10 s, flash cap, teams must use an existing bulb). Bulb signing keys can be set but are never returned. 
-The **Teams** tab (next to Status) is the first editing screen: it lists the teams you follow with their bulbs and colors, lets you search ESPN's NFL and NHL team lists and follow a team (colors pre-filled from ESPN, with a warning when a color is too dark to show on a bulb), and saves through the API above. Changes are a draft until you press Save; a stale list is refused rather than overwritten. A new team's schedule loads within seconds, without a restart. Bulbs, effects, delay and the timings do not have screens yet.
+The **Teams** tab (next to Status) is the first editing screen: it lists the teams you follow with their bulbs and colors, lets you search ESPN's NFL and NHL team lists and follow a team (colors pre-filled from ESPN, with a warning when a color is too dark to show on a bulb), and saves through the API above. Changes are a draft until you press Save; a stale list is refused rather than overwritten. A new team's schedule loads within seconds, without a restart. Bulbs, Lights, Effects, Calibrate, Settings, Advanced and Diagnostics have their own screens.
 
 ```bash
 uv run gameday-lights config export                 # the stored settings as config.toml text (--no-secrets leaves out signing keys)
@@ -67,7 +77,7 @@ uv run pytest
 uv run ruff check
 ```
 
-Phase 0 probes live in `scripts/` (`probe_scoreboard.py`, `probe_bulb.py`).
+Phase 0 probes live in `scripts/` (`probe_scoreboard.py`, `probe_bulb.py`, and the Govee probes). CI runs lint and tests on Linux, macOS and Windows, and installs, updates and uninstalls with `bootstrap.ps1` on a Windows runner (`.github/workflows/ci.yml`).
 
 ## License
 

@@ -26,7 +26,7 @@ For the person publishing Gameday Lights, not for the people running it. Five st
 5. **Verify on the Mac mini first**, before telling anyone. When the *release* workflow in the
    repository's Actions tab turns green, open the release and check it lists the wheel
    (`gameday_lights-0.2.0-py3-none-any.whl`), the sdist and the installers. Then on the Mac
-   mini, between games:
+   mini (or a Windows PC, with the `bootstrap.ps1` line from `docs/install-windows.md`), between games:
 
     ```bash
     curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.sh | sh
@@ -37,7 +37,7 @@ For the person publishing Gameday Lights, not for the people running it. Five st
 ## Docs to update at the first real release
 
 When `v0.1.0` (not a pre-release) is published, remove the **Pre-release** warning and the
-collapsed *Pre-release install* block from `docs/install-mac.md`. Until then the normal
+collapsed *Pre-release install* block from `docs/install-mac.md` and `docs/install-windows.md`. Until then the normal
 `releases/latest/...` line has nothing to download.
 
 ## What the workflow checks

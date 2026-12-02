@@ -95,3 +95,13 @@ Resolved by the probes (2026-11-08):
 | Releases | Public GitHub repo, tags `vX.Y.Z`, wheel and bootstrap scripts attached to the Release |
 | Docs | MkDocs on GitHub Pages for family and friends; project files (intent, plan, cards) stay unpublished |
 | New outbound call | GitHub Releases API, only when `[updates] check = true` (C99 updates CLAUDE.md) |
+
+## Windows is the primary gift target (2026-12-02)
+
+| Topic | Decision |
+| --- | --- |
+| Priority | Windows first for gifts, macOS second (the owner's Mac mini), Linux last. Docs lead with Windows |
+| Windows service | A Task Scheduler task "Gameday Lights" for the current user: at logon, no admin, restart on failure (1 min, 999 tries), no time limit, runs a hidden PowerShell that launches the installed exe and logs to the data folder. No Windows service wrapper, no .exe packaging |
+| Verification | No Windows PC available to the owner. `ci.yml` runs `bootstrap.ps1` for real on a `windows-latest` runner under PowerShell 5.1 and 7 (dry run, install, task registered, web page answers, update over a running install, uninstall, purge). Not covered: the logon trigger, reboot, the firewall prompt, how the hidden window looks. The Windows page says it is untested on a real PC until someone confirms it |
+| Database privacy | POSIX 0600 is not enforced on Windows (the test is skipped there); the database sits in the per-user `%LOCALAPPDATA%` folder, whose default permissions already exclude other users |
+| Deferred | C98 `update` command and C99 update-available note: skipped for 0.1.0 (the installers already update and refuse mid-game) |

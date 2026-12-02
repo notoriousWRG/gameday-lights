@@ -3,14 +3,17 @@
 One process, asyncio, SQLite for state. See `intent.md` for the why and `DECISIONS.md` for settled choices.
 
 ```
-app/main.py              CLI + wiring: run | run --replay DIR | discover | test-effect
+app/main.py              CLI + wiring: run | run --replay DIR | discover | test-effect | init | doctor | config export/import
 app/config.py            TOML -> frozen dataclasses; validates poll >= 10 s, bulb refs, flash cap
 app/settings.py          which settings are stored vs machine-only; Config <-> stored sections; error_location
 app/settings_service.py  seed from config.toml, current snapshot, validated edits with revisions, export
 app/store.py             SQLite (schema v3 via PRAGMA user_version; created 0600): games (with home/away and scores), settings + settings_history, team_scores(score, increase_n),
                          events(dedupe_key UNIQUE, detected_at, due_at, fired_at, status)
 app/watcher.py           schedule-sync + game-watch loops, poll policy, restart baseline, event creation
-app/effects.py           EffectConfig + parse_color + build_pattern (slow pulse)
+app/effects.py           effect catalog (pulse, chase), resolve_effect layers (global -> fixture -> team -> team x fixture)
+app/paths.py             per-OS data folder (LOCALAPPDATA / Application Support / XDG), GAMEDAY_HOME and --data-dir
+app/doctor.py            `doctor` checks (settings, data folder, ESPN, port, bulbs) and per-OS firewall hints
+app/health.py            optional heartbeat ping; app/notify.py: failure notifier (webhook or email)
 app/espn/client.py       the ONLY ESPN caller: httpx, TTL cache (scoreboard floor 10 s), backoff
 app/espn/detect.py       pure: team_scores, detect(prev, curr, followed_ids), score_label
 app/espn/schedule.py     pure: parse_schedule, merge_schedules, parse_team_colors, parse_scoreboard_game
@@ -19,11 +22,17 @@ app/web/status.py        status page (FastAPI + uvicorn): GET /, GET /api/status
 app/web/status.html      the page: vanilla JS, textContent only, refreshes every 10 s
 app/bulbs/base.py        BulbAdapter ABC, Pattern/Step with the 2 changes/sec cap, DryRunBulb
 app/bulbs/wiz.py         pywizlight adapter, snapshot/restore, MAC re-discovery
+app/bulbs/govee.py       Govee LAN adapter (whole-fixture color, segment streaming for strips), re-discovery by device id
 app/dispatch/dispatcher.py  delay wait, per-bulb serial queue, snapshot/restore, make_planner/resolve_pattern
 scripts/probe_scoreboard.py  Phase 0: log score changes, record fixtures, measure TV lag (Enter key)
 scripts/probe_bulb.py        Phase 0: discover, RTT, pulse, optional burst test
 deploy/systemd/gameday-lights.service   user unit template (%h/hack/gameday-lights is rewritten to the real path)
-deploy/install.sh        idempotent install/update for Linux + systemd --user
+deploy/install.sh        developer install/update from a checkout (Linux + systemd --user)
+deploy/bootstrap.sh      end-user installer for macOS (launchd) and Linux (systemd --user): uv, release wheel, init, service
+deploy/bootstrap.ps1     end-user installer for Windows (Task Scheduler, no admin; -DryRun, -Uninstall, -Purge)
+deploy/windows/README-firewall.md   the Windows Firewall "Private networks" note
+docs/, mkdocs.yml        setup guides for people running the app (MkDocs, published to GitHub Pages); releasing.md is maintainer-only
+.github/workflows/      ci (Linux/macOS/Windows tests + a Windows installer smoke test), release (tagged wheel + installers), docs
 cards/                   task cards (one per module)
 tests/                   pytest; fixtures under tests/fixtures/ (recorded ESPN JSON)
 ```
@@ -54,6 +63,10 @@ Nav routes live in one `ROUTES` table in `status.html`. `sectionEditor` is the s
 ## Status page
 
 `run` also serves a status page (`[web]` in config; default `127.0.0.1:8787`, set `host` to a LAN address to view it from a phone; it has no login, so never expose it to the internet). The only write action is the per-bulb **Pulse** button (`POST /api/bulbs/{name}/pulse`): it plays the bulb's team pattern through the dispatcher (same per-bulb queue and snapshot/restore as real events, so it never overlaps one; not recorded as an event). It requires an `X-Gameday: 1` header (a cross-site form post cannot send it without a CORS preflight, which is never granted) and has a per-bulb cooldown (`[web].pulse_cooldown_s`). The top Scoreboard card shows games in their window (live or pre-game, with a polling indicator), a just-finished game for `[web].final_hold_min`, or else one card per followed team's next game (up to `MAX_NEXT_GAMES` = 3, soonest first, a game two followed teams share shown once) with a countdown; its data is `Watcher.stats.live`, which the watcher refreshes from every scoreboard poll (in memory only). It also shows mode, watcher health (last poll, errors), bulb reachability (`ping`, cached 30 s), one Schedule card with every game (final score and W/L, live score, or day and time), one row per followed team in each game and a per-team filter (teams are identified by league + abbreviation, since PIT is both the Steelers and the Penguins), and the last 25 events with detected -> fired timing. Handlers are async because the sqlite connection lives on the event loop thread. uvicorn runs without its own signal handlers; `main.run_tasks` cancels and then waits for each task so shutdown stays clean.
+
+## Install and release
+
+Installs live outside the checkout: `uv tool install` of the tagged wheel, a per-OS data folder holding `config.toml` and the database, and a per-user login service. The bootstrap scripts are idempotent (rerun = update), refuse to update while a game is watched unless forced, and keep the data folder on uninstall. The Windows task runs a hidden PowerShell that starts `gameday-lights.exe run` and appends its output to `gameday-lights.log` in the data folder. A tag `vX.Y.Z` equal to the `pyproject.toml` version triggers `release.yml`, which attaches the wheel, sdist and both installers; a tag with letters is a pre-release, which the installers' "latest" lookup skips.
 
 ## Deviations from the original plan
 

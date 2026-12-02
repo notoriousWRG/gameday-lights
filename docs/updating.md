@@ -3,6 +3,21 @@
 Updating is manual: nothing changes on your computer until you run the installer again. A new
 version is never installed for you.
 
+## Windows
+
+Open PowerShell and run the same install line again:
+
+```powershell
+irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1 | iex
+```
+
+It does the same as on a Mac, and it also won't update during a game. To update anyway, or to
+pick a version, run it with options:
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1))) -Force
+```
+
 ## Mac
 
 Run the same install line again:
@@ -26,21 +41,6 @@ whether you need to do anything.
     ```bash
     curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.sh | sh -s -- --force
     ```
-
-## Windows
-
-Open PowerShell and run the same install line again:
-
-```powershell
-irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1 | iex
-```
-
-It does the same as on a Mac, and it also won't update during a game. To update anyway, or to
-pick a version, run it with options:
-
-```powershell
-& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/latest/download/bootstrap.ps1))) -Force
-```
 
 ## Going back to an older version
 

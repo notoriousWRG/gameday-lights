@@ -34,13 +34,13 @@ When it finishes, a browser window opens on your Gameday Lights page. That's the
 
 ??? note "Pre-release install"
     ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc1/bootstrap.sh | sh -s -- --version v0.1.0rc1
+    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --version v0.1.0rc2
     ```
 
     To remove a pre-release:
 
     ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc1/bootstrap.sh | sh -s -- --uninstall
+    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --uninstall
     ```
 
 !!! note "If macOS asks about the local network"

@@ -42,13 +42,13 @@ When it finishes, a browser window opens on your Gameday Lights page. That's the
 
 ??? note "Pre-release install"
     ```powershell
-    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc1/bootstrap.ps1))) -Version v0.1.0rc1
+    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Version v0.1.0rc2
     ```
 
     To remove a pre-release:
 
     ```powershell
-    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc1/bootstrap.ps1))) -Uninstall
+    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Uninstall
     ```
 
 ### If Windows asks about the network

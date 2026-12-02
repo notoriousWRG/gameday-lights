@@ -3,6 +3,17 @@
 One section per release, newest first. The section for a version is its GitHub Release notes,
 so write it for the person updating: what changed for them, and anything they must do.
 
+## 0.1.0rc2 (2026-12-02)
+
+Second release candidate. Adds the Windows installer; try it on a first Windows computer before
+anyone else gets it. Same app as 0.1.0 below.
+
+- Installer for Windows (`bootstrap.ps1`): one line in PowerShell, no administrator needed. It
+  sets the app to start when you log in. Rerun it to update.
+- The installers, updates and uninstall are now tested on Windows, macOS and Linux for every
+  change.
+- Plainer "line it up with your TV" guide.
+
 ## 0.1.0rc1 (2026-11-15)
 
 Release candidate for 0.1.0, to try the installer on a first computer before anyone else gets
