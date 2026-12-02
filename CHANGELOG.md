@@ -21,4 +21,4 @@ First packaged release.
 - Diagnostics tab with a "copy for text message" button, an optional heartbeat ping and
   optional failure messages (webhook or email).
 - `gameday-lights init` and `doctor`, and a per-user data folder on each OS.
-- Installer for macOS and Linux (`bootstrap.sh`); rerun it to update.
+- Installer for macOS and Linux (`bootstrap.sh`) and for Windows (`bootstrap.ps1`); rerun it to update.

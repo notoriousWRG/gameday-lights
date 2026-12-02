@@ -1,0 +1,95 @@
+name: ci
+
+# Lint and test on Linux, macOS and Windows. Windows is the early warning for path and newline bugs.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install
+        run: uv sync --frozen --python 3.12
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Test
+        run: uv run pytest -q
+
+  # Runs deploy/bootstrap.ps1 for real on a clean Windows runner, from the wheel built here.
+  # It cannot cover the logon trigger, a reboot, the firewall prompt or the hidden window.
+  windows-smoke:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      # keep the smoke run's settings and database out of the real default folder
+      GAMEDAY_HOME: ${{ github.workspace }}\smoke-data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Build the wheel
+        run: |
+          uv build --wheel
+          $wheel = (Get-ChildItem dist\*.whl | Select-Object -First 1).FullName
+          "GAMEDAY_WHEEL=$wheel" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Dry run changes nothing
+        run: |
+          .\deploy\bootstrap.ps1 -DryRun
+          if (Get-ScheduledTask -TaskName "Gameday Lights" -ErrorAction SilentlyContinue) { throw "dry run registered the task" }
+
+      - name: Install
+        run: .\deploy\bootstrap.ps1 -Force
+
+      - name: Program, settings and task are in place
+        run: |
+          $bin = Join-Path (uv tool dir --bin) "gameday-lights.exe"
+          & $bin --version
+          if (-not (Test-Path (Join-Path $env:GAMEDAY_HOME "config.toml"))) { throw "init did not create config.toml" }
+          $task = Get-ScheduledTask -TaskName "Gameday Lights"
+          $task.Actions[0].Execute
+          $task.Actions[0].Arguments
+          if ($task.Actions[0].Arguments -notmatch "gameday-lights\.exe") { throw "task does not run the installed program" }
+
+      - name: The app answers on the web page
+        run: |
+          $ok = $false
+          for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+            try { Invoke-WebRequest http://127.0.0.1:8787/ -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true }
+            catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ok) {
+            Get-Content (Join-Path $env:GAMEDAY_HOME "gameday-lights.log") -ErrorAction SilentlyContinue
+            throw "web page did not answer"
+          }
+
+      - name: Rerun updates over a running install
+        run: |
+          .\deploy\bootstrap.ps1 -Force
+          Invoke-WebRequest http://127.0.0.1:8787/ -UseBasicParsing -TimeoutSec 5 | Out-Null
+
+      - name: Uninstall keeps data, purge removes it
+        run: |
+          .\deploy\bootstrap.ps1 -Uninstall
+          if (Get-ScheduledTask -TaskName "Gameday Lights" -ErrorAction SilentlyContinue) { throw "task still registered" }
+          if (-not (Test-Path $env:GAMEDAY_HOME)) { throw "uninstall deleted the data folder" }
+          .\deploy\bootstrap.ps1 -Uninstall -Purge
+          if (Test-Path $env:GAMEDAY_HOME) { throw "purge left the data folder" }

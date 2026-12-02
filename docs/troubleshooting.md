@@ -10,6 +10,12 @@ You can check the whole setup from Terminal, too:
 ~/.local/bin/gameday-lights doctor
 ```
 
+On Windows, open PowerShell and run:
+
+```powershell
+& "$env:USERPROFILE\.local\bin\gameday-lights.exe" doctor
+```
+
 ## The page won't open
 
 Make sure you're on the computer where you installed it, and go to
@@ -24,6 +30,9 @@ launchctl kickstart -k gui/$(id -u)/com.gameday-lights
 tail -n 30 ~/Library/Logs/gameday-lights.log
 ```
 
+On Windows, open **Task Scheduler**, right-click **Gameday Lights** and choose **Run**. The log
+is `%LOCALAPPDATA%\gameday-lights\gameday-lights.log`.
+
 ## It can't find my bulb
 
 - The bulb is on, and on the **same Wi-Fi** as this computer (not a guest network).
@@ -31,6 +40,8 @@ tail -n 30 ~/Library/Logs/gameday-lights.log
   controls"; Govee: LAN Control on).
 - On a Mac, **Local Network** access is allowed: System Settings > Privacy & Security > Local
   Network.
+- On Windows, the **firewall** allows it on **Private networks** and your Wi-Fi is set to a
+  Private network. See [Windows install](install-windows.md#if-windows-asks-about-the-network).
 - Some routers block devices from seeing each other ("AP isolation" or a guest network). Try
   **Add by IP** on the Bulbs tab with the bulb's address from its phone app.
 

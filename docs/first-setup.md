@@ -63,6 +63,9 @@ computer can never flash your lights by accident.
 open -e "$HOME/Library/Application Support/gameday-lights/config.toml"
 ```
 
+On Windows, it's in `%LOCALAPPDATA%\gameday-lights\config.toml`: press `Win` + `R`, paste
+`%LOCALAPPDATA%\gameday-lights` and press `Enter`, then open `config.toml` with Notepad.
+
 After editing it, restart the app. Do this between games. A score that happens while the app
 restarts is skipped.
 
@@ -70,8 +73,11 @@ restarts is skipped.
 launchctl kickstart -k gui/$(id -u)/com.gameday-lights
 ```
 
+On Windows, open **Task Scheduler**, right-click **Gameday Lights** and choose **End**, then
+**Run**.
+
 **Using it from your phone.** By default the page only opens on the computer itself. To open
 it from a phone on your home Wi-Fi, set `host` under `[web]` in the settings file to that
-computer's address on your network (System Settings > Wi-Fi > Details shows it, something like
-`192.168.1.20`), restart, then open `http://192.168.1.20:8787/` on the phone. There's no
+computer's address on your network (on a Mac, System Settings > Wi-Fi > Details shows it; on Windows,
+run `ipconfig` and look for "IPv4 Address"; it's something like `192.168.1.20`), restart, then open `http://192.168.1.20:8787/` on the phone. There's no
 password, so only do this on your home network.

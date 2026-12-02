@@ -88,3 +88,46 @@ def test_uninstall_dry_run_keeps_data(tmp_path):
     assert p.returncode == 0, p.stderr
     assert "Your settings and history were kept" in p.stdout
     assert str(home / "Library/Application Support/gameday-lights") in p.stdout
+
+
+PS1 = SCRIPT.with_name("bootstrap.ps1")
+FIREWALL_NOTE = SCRIPT.parent / "windows" / "README-firewall.md"
+
+
+def test_windows_script_is_plain_ascii():
+    # Windows PowerShell 5.1 reads a file without a byte-order mark in the local code page
+    PS1.read_bytes().decode("ascii")
+
+
+def test_windows_script_has_the_card_features():
+    text = PS1.read_text()
+    for needle in ("Register-ScheduledTask", "-AtLogOn", "-RunLevel Limited", "-RestartCount",
+                   "-WindowStyle Hidden", "[switch]$DryRun", "[switch]$Uninstall", "[switch]$Purge",
+                   "uv tool install --force --python 3.12", "gameday_lights-", "-py3-none-any.whl",
+                   "init", "Tls12", "Private networks"):
+        assert needle in text, needle
+    # the same repo as the Mac script
+    assert "notoriousWRG/gameday-lights" in text
+    assert "-Version v0.2.0" in text
+
+
+def test_windows_script_never_exits_the_users_shell_or_needs_admin():
+    text = PS1.read_text()
+    # `exit` under `irm | iex` would close the user's PowerShell window
+    assert not [ln for ln in text.splitlines() if ln.strip().startswith("exit")]
+    assert "RunAs" not in text and "-Verb" not in text and "RunLevel Highest" not in text
+
+
+def test_windows_script_parses_when_powershell_is_available(tmp_path):
+    pwsh = shutil.which("pwsh") or shutil.which("powershell")
+    if not pwsh:
+        pytest.skip("no PowerShell here; the script is only checked as text")
+    parse = ("$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile("
+             f"'{PS1}',[ref]$null,[ref]$e); if($e){{$e|%{{$_.Message}}; exit 1}}")
+    p = subprocess.run([pwsh, "-NoProfile", "-Command", parse], capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+def test_windows_firewall_note_says_private_networks():
+    text = FIREWALL_NOTE.read_text()
+    assert "Private networks" in text and "38899" in text

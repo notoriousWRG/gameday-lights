@@ -17,11 +17,11 @@ nothing about you is sent anywhere.
 
 ## Get started
 
-1. **[Install it on your Mac](install-mac.md).** One line pasted into Terminal.
+1. **Install it:** [on a Mac](install-mac.md) (one line pasted into Terminal) or [on Windows](install-windows.md) (one line pasted into PowerShell).
 2. **[Set it up](first-setup.md):** find your bulb, pick your team, press Test.
 3. **[Line it up with your TV](game-day.md):** a few minutes before a game, so the light doesn't spoil a play.
 
-Using Windows or Linux? Those install pages are coming.
+Using Linux? That install page is coming.
 
 ## If something goes wrong
 
