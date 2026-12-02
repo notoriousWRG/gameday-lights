@@ -1,3 +1,4 @@
+import sys
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -224,6 +225,7 @@ def test_v2_database_migrates_to_settings_tables(tmp_path):
     assert s.put_setting("teams", [], 0, "seed", T0) == 1
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes only")
 def test_database_file_is_private_new_and_existing(tmp_path):
     import os
     import stat

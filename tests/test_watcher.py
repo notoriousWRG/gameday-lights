@@ -205,7 +205,10 @@ async def test_run_loop_survives_errors():
     w.poll_once = boom
     w._sleep = yielding_sleep
     task = asyncio.create_task(w.run())
-    await asyncio.sleep(0.01)
+    for _ in range(200):  # Windows timers are coarse: wait for the loop, not a fixed time
+        if len(calls) > 1:
+            break
+        await asyncio.sleep(0.01)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task

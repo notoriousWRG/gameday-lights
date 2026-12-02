@@ -2,6 +2,7 @@ import asyncio
 import gzip
 import json
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -121,7 +122,7 @@ def test_help_lists_commands(capsys):
 async def test_make_bulbs_dry_vs_real():
     from app.config import load_config
 
-    cfg = load_config(app_main.__file__.replace("app/main.py", "config.example.toml"))
+    cfg = load_config(Path(app_main.__file__).parent.parent / "config.example.toml")
     assert type(app_main.make_bulbs(cfg, True)["living-room"]).__name__ == "DryRunBulb"
     assert type(app_main.make_bulbs(cfg, False)["living-room"]).__name__ == "WizBulb"
 

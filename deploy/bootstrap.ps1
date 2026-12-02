@@ -101,7 +101,12 @@ if ($Uninstall) {
     Step "Removing the program"
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         if ($DryRun) { Note "[dry-run] uv tool uninstall gameday-lights" }
-        else { & uv tool uninstall gameday-lights; if ($LASTEXITCODE -ne 0) { Note "nothing to remove" } }
+        else {
+            & uv tool uninstall gameday-lights
+            if ($LASTEXITCODE -ne 0) { Note "nothing to remove" }
+            # a handled failure must not leave the script reporting a failing exit code
+            $global:LASTEXITCODE = 0
+        }
     } else { Note "uv not found; nothing to remove" }
     if ($Purge) {
         if ($DryRun) { Note "[dry-run] would delete $dataDir" }
