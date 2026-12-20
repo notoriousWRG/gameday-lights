@@ -135,6 +135,8 @@ jobs:
           catch { $failed = $true; "caught: $($_.Exception.Message)" }
           if (-not $failed) { throw "the install should have failed" }
           "the window survived the failure"
+          # the failed uv child left its exit code behind; the step must not report it
+          $global:LASTEXITCODE = 0
 
       - name: Install the way the docs say (script block, no service)
         run: |
