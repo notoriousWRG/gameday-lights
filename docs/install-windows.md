@@ -41,6 +41,26 @@ system-wide.
 When it finishes, a browser window opens on your Gameday Lights page. That's the app.
 
 
+### If the install stops or the window closes
+
+The installer keeps a copy of what it printed in `%TEMP%\gameday-install.log` (paste that path
+into File Explorer). If you ask for help, send that file.
+
+The most likely cause is antivirus blocking or removing a download. To check:
+
+1. Open **Windows Security > Virus & threat protection > Protection history**. If it lists
+   uv, Python or Gameday Lights, allow it, then run the install line again.
+2. If it doesn't, install uv by hand, then run the install line again (it skips uv when it's
+   already there):
+
+    ```powershell
+    winget install astral-sh.uv
+    ```
+
+    Close and reopen PowerShell after that so it finds uv.
+
+Running the install line again is always safe.
+
 ### If Windows asks about the network
 
 Windows may show **"Windows Defender Firewall has blocked some features of this app"**.

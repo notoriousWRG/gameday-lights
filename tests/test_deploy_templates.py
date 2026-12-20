@@ -3,6 +3,7 @@ nothing is installed. Needs a POSIX sh."""
 
 import configparser
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -115,7 +116,32 @@ def test_windows_script_never_exits_the_users_shell_or_needs_admin():
     text = PS1.read_text()
     # `exit` under `irm | iex` would close the user's PowerShell window
     assert not [ln for ln in text.splitlines() if ln.strip().startswith("exit")]
+    # uv's own installer has an `exit 1`; it must run in a child process, never piped into iex
+    code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    assert not re.search(r"\|\s*(Invoke-Expression|iex)\b", code, re.IGNORECASE)
+    assert "powershell.exe -NoProfile -ExecutionPolicy Bypass -File" in text
     assert "RunAs" not in text and "-Verb" not in text and "RunLevel Highest" not in text
+
+
+def test_windows_script_keeps_a_log_and_names_antivirus_when_files_vanish():
+    text = PS1.read_text()
+    # a log that survives a closed window, stopped again so it never records later commands
+    assert "Start-Transcript" in text and "Stop-Transcript" in text
+    assert "gameday-install.log" in text
+    assert "finally" in text
+    # every download / installed program is checked, and the hint names where to look
+    assert text.count("Test-FileThere ") >= 2
+    for needle in ("Protection history", "Get-MpThreatDetection", "winget install astral-sh.uv"):
+        assert needle in text, needle
+    # native programs run through the wrapper, so stderr lines cannot abort the script
+    assert "Invoke-Native uv tool install" in text
+    assert "Invoke-Native powershell.exe" in text
+
+
+def test_windows_docs_have_the_manual_path():
+    text = (Path(__file__).resolve().parents[1] / "docs" / "install-windows.md").read_text()
+    assert "winget install astral-sh.uv" in text
+    assert "gameday-install.log" in text and "Protection history" in text
 
 
 def test_windows_script_parses_when_powershell_is_available(tmp_path):
