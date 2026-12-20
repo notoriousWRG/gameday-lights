@@ -124,6 +124,18 @@ jobs:
         run: |
           if (Get-Command uv -ErrorAction SilentlyContinue) { throw "uv is already installed here; this job proves nothing" }
 
+      - name: A failing uv install must not close the window
+        run: |
+          # point uv's installer at a dead address so it errors, as it did on the first real PC
+          $env:UV_DOWNLOAD_URL = "http://127.0.0.1:1/uv"
+          $env:GAMEDAY_WHEEL = (Get-ChildItem wheel\*.whl | Select-Object -First 1).FullName
+          $script = Get-Content deploy\bootstrap.ps1 -Raw
+          $failed = $false
+          try { & ([scriptblock]::Create($script)) -NoService }
+          catch { $failed = $true; "caught: $($_.Exception.Message)" }
+          if (-not $failed) { throw "the install should have failed" }
+          "the window survived the failure"
+
       - name: Install the way the docs say (script block, no service)
         run: |
           $env:GAMEDAY_WHEEL = (Get-ChildItem wheel\*.whl | Select-Object -First 1).FullName
