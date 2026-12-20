@@ -51,6 +51,13 @@ jobs:
           $wheel = (Get-ChildItem dist\*.whl | Select-Object -First 1).FullName
           "GAMEDAY_WHEEL=$wheel" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Keep the wheel for the fresh-PC job
+        if: matrix.shell == 'powershell'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/*.whl
+
       - name: Dry run changes nothing
         run: |
           .\deploy\bootstrap.ps1 -DryRun
@@ -93,3 +100,40 @@ jobs:
           if (-not (Test-Path $env:GAMEDAY_HOME)) { throw "uninstall deleted the data folder" }
           .\deploy\bootstrap.ps1 -Uninstall -Purge
           if (Test-Path $env:GAMEDAY_HOME) { throw "purge left the data folder" }
+
+  # The real first-time path: no uv on the PC, the script run the way the docs say (as a script
+  # block, not a file), in Windows PowerShell 5.1. The smoke job above has uv preinstalled, so it
+  # never runs the uv-install step. A closed window fails this job.
+  windows-fresh:
+    needs: windows-smoke
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    env:
+      GAMEDAY_HOME: ${{ github.workspace }}\fresh-data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheel
+          path: wheel
+
+      - name: This PC must have no uv
+        run: |
+          if (Get-Command uv -ErrorAction SilentlyContinue) { throw "uv is already installed here; this job proves nothing" }
+
+      - name: Install the way the docs say (script block, no service)
+        run: |
+          $env:GAMEDAY_WHEEL = (Get-ChildItem wheel\*.whl | Select-Object -First 1).FullName
+          $script = Get-Content deploy\bootstrap.ps1 -Raw
+          & ([scriptblock]::Create($script)) -NoService
+          "reached the end"
+
+      - name: uv and the program are in place
+        run: |
+          $bin = Join-Path $env:USERPROFILE ".local\bin"
+          & "$bin\uv.exe" --version
+          & "$bin\gameday-lights.exe" --version
+          if (-not (Test-Path (Join-Path $env:GAMEDAY_HOME "config.toml"))) { throw "init did not create config.toml" }

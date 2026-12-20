@@ -75,6 +75,25 @@ function Get-TaskArgument($bin, $log, $dataDir) {
     return "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"$inner`""
 }
 
+# Shown whenever a download or a freshly written program file is missing.
+$AvHint = "Your antivirus may have blocked or removed it. Open Windows Security > Virus & threat protection > Protection history, allow the item, and rerun. To list recent detections: Get-MpThreatDetection | Select-Object -First 5"
+
+# A missing or empty file after a download or install usually means antivirus took it.
+function Test-FileThere($path, $what) {
+    if (-not (Test-Path $path) -or ((Get-Item $path).Length -eq 0)) { Die "$what is missing or empty after it was written: $path. $AvHint" }
+}
+
+# Run a program, show its output (and keep it in the install log), never throw on its stderr lines.
+# Check $LASTEXITCODE afterwards.
+function Invoke-Native {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $cmd = $args[0]
+    $rest = @($args[1..($args.Count - 1)])
+    try { & $cmd @rest 2>&1 | ForEach-Object { Write-Host "$_" } }
+    finally { $ErrorActionPreference = $prev }
+}
+
 function Stop-GamedayTask {
     $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if ($task) { Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue }
@@ -86,6 +105,16 @@ if ([Environment]::OSVersion.Platform -ne "Win32NT") { Die "this installer is fo
 $dataDir = Get-DataDir
 $log = Join-Path $dataDir "gameday-lights.log"
 $env:Path = "$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:Path"
+
+# Keep a copy of everything printed, so a problem can be diagnosed even if the window closes.
+$installLog = Join-Path ([IO.Path]::GetTempPath()) "gameday-install.log"
+$transcribing = $false
+if (-not $DryRun) {
+    try { Start-Transcript -Path $installLog -Force | Out-Null; $transcribing = $true } catch { }
+}
+
+# The whole run is inside this try (not re-indented, to keep the file easy to compare).
+try {
 
 # ---- uninstall ---------------------------------------------------------------------------
 if ($Uninstall) {
@@ -129,9 +158,18 @@ Step "uv (installs and runs the program)"
 if (Get-Command uv -ErrorAction SilentlyContinue) { Note "found $(& uv --version)" }
 elseif ($DryRun) { Note "[dry-run] would install uv from https://astral.sh/uv/install.ps1" }
 else {
-    Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
+    # Run uv's installer in its own PowerShell process, never piped into Invoke-Expression: it calls `exit 1` on any
+    # error, and there that closes THIS window before the message can be read.
+    $uvInstaller = Join-Path ([IO.Path]::GetTempPath()) "gameday-uv-install.ps1"
+    try { Invoke-WebRequest -Uri "https://astral.sh/uv/install.ps1" -OutFile $uvInstaller -UseBasicParsing }
+    catch { Die "could not download the uv installer from astral.sh ($($_.Exception.Message)). Check the internet connection, a proxy or VPN, or antivirus/web filtering." }
+    Test-FileThere $uvInstaller "the uv installer"
+    Invoke-Native powershell.exe -NoProfile -ExecutionPolicy Bypass -File $uvInstaller
+    $uvExit = $LASTEXITCODE
+    Remove-Item $uvInstaller -ErrorAction SilentlyContinue
+    if ($uvExit -ne 0) { Die "the uv installer failed (see the messages above). If an antivirus is involved: $AvHint. Or install uv yourself (winget install astral-sh.uv, or https://docs.astral.sh/uv/getting-started/installation/) and rerun this." }
     $env:Path = "$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:Path"
-    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { Die "uv installed but not found on PATH; open a new PowerShell window and rerun" }
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { Die "uv installed but not found on PATH (an antivirus may have removed it); open a new PowerShell window and rerun. $AvHint" }
 }
 
 Step "Finding the release"
@@ -151,13 +189,13 @@ Step "Installing the program"
 if (-not $DryRun) { Stop-GamedayTask }
 if ($DryRun) { Note "[dry-run] uv tool install --force --python 3.12 `"gameday-lights @ $spec`"" }
 else {
-    & uv tool install --force --python 3.12 "gameday-lights @ $spec"
-    if ($LASTEXITCODE -ne 0) { Die "uv could not install the program (see the messages above)" }
+    Invoke-Native uv tool install --force --python 3.12 "gameday-lights @ $spec"
+    if ($LASTEXITCODE -ne 0) { Die "uv could not install the program (see the messages above). If it says access denied or the file is in use, an antivirus may be scanning it: wait a minute and rerun. $AvHint" }
 }
 if ($DryRun) { $bin = Join-Path $env:USERPROFILE ".local\bin\gameday-lights.exe" }
 else {
     $bin = Join-Path (& uv tool dir --bin) "gameday-lights.exe"
-    if (-not (Test-Path $bin)) { Die "install finished but $bin is missing" }
+    Test-FileThere $bin "the gameday-lights program"
     Note "installed: $(& $bin --version)"
 }
 
@@ -208,3 +246,12 @@ for ($i = 0; $i -lt 20; $i++) {
 Note "not answering yet. Check:  & `"$bin`" doctor"
 Note "log: $log"
 throw "ERROR: Gameday Lights did not start answering on port $Port"
+
+} catch {
+    Write-Host ""
+    Write-Host "Install failed: $($_.Exception.Message)"
+    if ($transcribing) { Write-Host "A log of this run is at: $installLog (send it along if you ask for help)" }
+    throw
+} finally {
+    if ($transcribing) { try { Stop-Transcript | Out-Null } catch { } }
+}
