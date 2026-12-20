@@ -4,7 +4,7 @@ This takes about 5 minutes. You don't need to be an administrator, and nothing i
 system-wide.
 
 !!! note "Early version"
-    You're getting an early version (0.1.0 release candidate 2). It works the same as the
+    You're getting an early version (0.1.0 release candidate 3). It works the same as the
     final one will; the line below just names the exact version.
 
 !!! note "Not yet tested on a real PC"
@@ -32,7 +32,7 @@ system-wide.
 2. Paste this line and press `Enter`:
 
     ```powershell
-    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Version v0.1.0rc2
+    & ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc3/bootstrap.ps1))) -Version v0.1.0rc3
     ```
 
 3. Wait. It prints each step as it goes: it installs a small helper called uv, installs
@@ -98,7 +98,7 @@ Next: **[set it up](first-setup.md)**.
 ## Removing it
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.ps1))) -Uninstall
+& ([scriptblock]::Create((irm https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc3/bootstrap.ps1))) -Uninstall
 ```
 
 This stops the app and removes the program and the task. Your settings and history are kept,

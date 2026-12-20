@@ -24,7 +24,7 @@ system-wide.
 2. Paste this line and press `Return`:
 
     ```bash
-    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --version v0.1.0rc2
+    curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc3/bootstrap.sh | sh -s -- --version v0.1.0rc3
     ```
 
 3. Wait. It prints each step as it goes: it installs a small helper called uv, installs
@@ -66,7 +66,7 @@ Next: **[set it up](first-setup.md)**.
 ## Removing it
 
 ```bash
-curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc2/bootstrap.sh | sh -s -- --uninstall
+curl -fsSL https://github.com/notoriousWRG/gameday-lights/releases/download/v0.1.0rc3/bootstrap.sh | sh -s -- --uninstall
 ```
 
 This stops the app and removes the program. Your settings and history are kept, and the

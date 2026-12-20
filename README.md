@@ -4,7 +4,7 @@ A small home server that watches your teams' games through ESPN's unofficial API
 
 ## Install it (Windows, macOS)
 
-The setup guides are on the docs site: <https://notoriouswrg.github.io/gameday-lights/>. Each install page has one line to paste into PowerShell ([Windows](docs/install-windows.md)) or Terminal ([macOS](docs/install-mac.md)); it installs the program, creates the settings and starts it at login. Until 0.1.0 is released the lines name the release candidate (`v0.1.0rc2`), because GitHub's "latest release" link skips pre-releases. Rerun the line to update. Linux is covered by the same `bootstrap.sh` but has no guide page yet.
+The setup guides are on the docs site: <https://notoriouswrg.github.io/gameday-lights/>. Each install page has one line to paste into PowerShell ([Windows](docs/install-windows.md)) or Terminal ([macOS](docs/install-mac.md)); it installs the program, creates the settings and starts it at login. Until 0.1.0 is released the lines name the release candidate (`v0.1.0rc3`), because GitHub's "latest release" link skips pre-releases. Rerun the line to update. Linux is covered by the same `bootstrap.sh` but has no guide page yet.
 
 Project files for the curious: `intent.md` (vision), `PLAN.md` (progress), `DECISIONS.md` (settled choices), `ARCHITECTURE.md` (code map).
 
